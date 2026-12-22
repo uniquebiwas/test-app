@@ -3,9 +3,440 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hello World</title>
+  <meta name="theme-color" content="#f5f4f0">
+  <title>Playroom | Calculator & Tic-Tac-Toe</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #242323;
+      --muted: #77736d;
+      --paper: #f5f4f0;
+      --card: #fffefa;
+      --line: #e8e5de;
+      --purple: #6959d9;
+      --purple-dark: #5142bd;
+      --mint: #d8f3e7;
+      --peach: #ffe4d5;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 20px;
+      background:
+        radial-gradient(ellipse at 12% 8%, #ece9ff 0, transparent 29rem),
+        radial-gradient(ellipse at 95% 92%, #e1f3e9 0, transparent 26rem),
+        var(--paper);
+      color: var(--ink);
+    }
+
+    .page { width: min(100%, 980px); margin: 0 auto; }
+    header { margin-bottom: 34px; text-align: center; }
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 12px;
+      color: var(--purple);
+      font-size: .75rem;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 3.5rem); letter-spacing: -.06em; }
+    header p { margin: 10px 0 0; color: var(--muted); font-size: 1rem; }
+
+    main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+    .panel {
+      padding: 26px;
+      border: 1px solid rgba(232, 229, 222, .9);
+      border-radius: 24px;
+      background: rgba(255, 254, 250, .88);
+      box-shadow: 0 18px 50px rgba(50, 45, 35, .07);
+    }
+    .panel-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .icon {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      background: var(--mint);
+      font-size: 1.25rem;
+    }
+    .tic-panel .icon { background: var(--peach); }
+    h2 { margin: 0; font-size: 1.2rem; letter-spacing: -.025em; }
+    .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: .82rem; }
+
+    .calculator {
+      max-width: 370px;
+      margin: 0 auto;
+      padding: 15px;
+      border-radius: 20px;
+      background: #f1f0ec;
+    }
+    .display {
+      display: flex;
+      min-height: 102px;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      overflow: hidden;
+      padding: 12px 10px 17px;
+      text-align: right;
+    }
+    .previous { min-height: 22px; color: var(--muted); font-size: .9rem; }
+    .current {
+      width: 100%;
+      overflow: hidden;
+      font-size: clamp(2rem, 7vw, 2.8rem);
+      font-weight: 650;
+      letter-spacing: -.06em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    button {
+      border: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .key {
+      min-height: 56px;
+      border-radius: 15px;
+      background: var(--card);
+      font-size: 1.15rem;
+      font-weight: 600;
+      transition: transform .12s ease, background .12s ease;
+    }
+    .key:hover { background: #fff; transform: translateY(-2px); }
+    .key:active, .square:active { transform: scale(.96); }
+    .key.utility { color: var(--purple-dark); background: #e9e6ff; }
+    .key.operator { color: var(--purple-dark); background: #e9e6ff; }
+    .key.equals { color: white; background: var(--purple); }
+    .key.equals:hover { background: var(--purple-dark); }
+    .key.zero { grid-column: span 2; }
+    button:focus-visible { outline: 3px solid #a69bff; outline-offset: 2px; }
+    .hint { margin: 14px 0 0; color: var(--muted); font-size: .76rem; text-align: center; }
+
+    .tic-panel { display: flex; flex-direction: column; }
+    .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 2px 0 20px; }
+    .score {
+      padding: 11px 8px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      text-align: center;
+    }
+    .score.active { border-color: var(--purple); box-shadow: 0 0 0 2px rgba(105, 89, 217, .1); }
+    .score-name { color: var(--muted); font-size: .75rem; font-weight: 700; }
+    .score-count { display: block; margin-top: 2px; font-size: 1.4rem; font-weight: 750; }
+    .score-divider { color: #b2aea6; font-size: .8rem; }
+    .game-status { min-height: 26px; margin: 0 0 14px; color: var(--muted); font-size: .95rem; font-weight: 650; text-align: center; }
+    .game-status strong { color: var(--purple-dark); }
+    .board {
+      display: grid;
+      width: min(100%, 330px);
+      aspect-ratio: 1;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 0 auto;
+    }
+    .square {
+      display: grid;
+      min-width: 0;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: #f7f6f2;
+      font-size: clamp(2.5rem, 9vw, 4.2rem);
+      font-weight: 750;
+      line-height: 1;
+      transition: transform .12s ease, background .12s ease;
+    }
+    .square:not(:disabled):hover { background: #efedff; }
+    .square:disabled { cursor: default; }
+    .square.x { color: var(--purple); }
+    .square.o { color: #df815a; }
+    .square.winner { border-color: #9cdeba; background: #e4f7ed; }
+    .game-actions { display: flex; justify-content: center; gap: 10px; margin-top: 19px; }
+    .action {
+      padding: 11px 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      font-size: .84rem;
+      font-weight: 700;
+    }
+    .action:hover { border-color: #c9c2ff; background: #f8f7ff; }
+
+    @media (max-width: 700px) {
+      body { padding: 34px 16px; }
+      header { margin-bottom: 25px; }
+      main { max-width: 460px; grid-template-columns: 1fr; margin: 0 auto; }
+      .panel { padding: 21px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Hello world</h1>
+  <div class="page">
+    <header>
+      <p class="eyebrow">A little brain break</p>
+      <h1>The Playroom</h1>
+      <p>One page, two ways to play.</p>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="calculator-title">
+        <div class="panel-heading">
+          <span class="icon" aria-hidden="true">＋</span>
+          <div>
+            <h2 id="calculator-title">Calculator</h2>
+            <p>Quick sums, no fuss.</p>
+          </div>
+        </div>
+        <div class="calculator">
+          <div class="display" role="status" aria-live="polite" aria-label="Calculator display">
+            <div class="previous" id="previous-display"></div>
+            <div class="current" id="current-display">0</div>
+          </div>
+          <div class="keypad" aria-label="Calculator keypad">
+            <button class="key utility" type="button" data-action="clear" aria-label="Clear">AC</button>
+            <button class="key utility" type="button" data-action="sign" aria-label="Change sign">±</button>
+            <button class="key utility" type="button" data-action="percent" aria-label="Percent">%</button>
+            <button class="key operator" type="button" data-operator="/" aria-label="Divide">÷</button>
+            <button class="key" type="button" data-digit="7">7</button>
+            <button class="key" type="button" data-digit="8">8</button>
+            <button class="key" type="button" data-digit="9">9</button>
+            <button class="key operator" type="button" data-operator="*" aria-label="Multiply">×</button>
+            <button class="key" type="button" data-digit="4">4</button>
+            <button class="key" type="button" data-digit="5">5</button>
+            <button class="key" type="button" data-digit="6">6</button>
+            <button class="key operator" type="button" data-operator="-" aria-label="Subtract">−</button>
+            <button class="key" type="button" data-digit="1">1</button>
+            <button class="key" type="button" data-digit="2">2</button>
+            <button class="key" type="button" data-digit="3">3</button>
+            <button class="key operator" type="button" data-operator="+" aria-label="Add">+</button>
+            <button class="key zero" type="button" data-digit="0">0</button>
+            <button class="key" type="button" data-action="decimal" aria-label="Decimal point">.</button>
+            <button class="key equals" type="button" data-action="equals" aria-label="Equals">=</button>
+          </div>
+        </div>
+        <p class="hint">You can also use your keyboard.</p>
+      </section>
+
+      <section class="panel tic-panel" aria-labelledby="game-title">
+        <div class="panel-heading">
+          <span class="icon" aria-hidden="true">✕</span>
+          <div>
+            <h2 id="game-title">Tic-Tac-Toe</h2>
+            <p>A friendly game for two.</p>
+          </div>
+        </div>
+        <div class="scoreboard" aria-label="Score">
+          <div class="score active" id="score-x"><span class="score-name">PLAYER X</span><span class="score-count" id="wins-x">0</span></div>
+          <span class="score-divider" aria-hidden="true">VS</span>
+          <div class="score" id="score-o"><span class="score-name">PLAYER O</span><span class="score-count" id="wins-o">0</span></div>
+        </div>
+        <p class="game-status" id="game-status" aria-live="polite"><strong>Player X</strong>'s turn</p>
+        <div class="board" role="group" aria-label="Tic-Tac-Toe board">
+          <button class="square" type="button" data-cell="0" aria-label="Row 1, column 1"></button>
+          <button class="square" type="button" data-cell="1" aria-label="Row 1, column 2"></button>
+          <button class="square" type="button" data-cell="2" aria-label="Row 1, column 3"></button>
+          <button class="square" type="button" data-cell="3" aria-label="Row 2, column 1"></button>
+          <button class="square" type="button" data-cell="4" aria-label="Row 2, column 2"></button>
+          <button class="square" type="button" data-cell="5" aria-label="Row 2, column 3"></button>
+          <button class="square" type="button" data-cell="6" aria-label="Row 3, column 1"></button>
+          <button class="square" type="button" data-cell="7" aria-label="Row 3, column 2"></button>
+          <button class="square" type="button" data-cell="8" aria-label="Row 3, column 3"></button>
+        </div>
+        <div class="game-actions">
+          <button class="action" id="new-game" type="button">New round</button>
+          <button class="action" id="reset-score" type="button">Reset score</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const currentDisplay = document.getElementById("current-display");
+      const previousDisplay = document.getElementById("previous-display");
+      let currentValue = "0";
+      let storedValue = null;
+      let selectedOperator = null;
+      let shouldResetDisplay = false;
+
+      function updateCalculator() {
+        currentDisplay.textContent = currentValue;
+        previousDisplay.textContent = storedValue !== null && selectedOperator
+          ? `${storedValue} ${({ "/": "÷", "*": "×", "-": "−", "+": "+" })[selectedOperator]}`
+          : "";
+      }
+
+      function enterDigit(digit) {
+        if (shouldResetDisplay || currentValue === "Error") {
+          currentValue = digit;
+          shouldResetDisplay = false;
+        } else if (currentValue === "0") {
+          currentValue = digit;
+        } else if (currentValue.replace("-", "").replace(".", "").length < 12) {
+          currentValue += digit;
+        }
+        updateCalculator();
+      }
+
+      function calculate() {
+        if (storedValue === null || selectedOperator === null) return;
+        const left = Number(storedValue);
+        const right = Number(currentValue);
+        let result;
+        switch (selectedOperator) {
+          case "+": result = left + right; break;
+          case "-": result = left - right; break;
+          case "*": result = left * right; break;
+          case "/": result = right === 0 ? NaN : left / right; break;
+          default: return;
+        }
+        currentValue = Number.isFinite(result)
+          ? String(Number(result.toPrecision(10)))
+          : "Error";
+        storedValue = null;
+        selectedOperator = null;
+        shouldResetDisplay = true;
+        updateCalculator();
+      }
+
+      function chooseOperator(operator) {
+        if (currentValue === "Error") return;
+        if (selectedOperator && !shouldResetDisplay) calculate();
+        storedValue = currentValue;
+        selectedOperator = operator;
+        shouldResetDisplay = true;
+        updateCalculator();
+      }
+
+      function calculatorAction(action) {
+        if (action === "clear") {
+          currentValue = "0";
+          storedValue = null;
+          selectedOperator = null;
+          shouldResetDisplay = false;
+        } else if (action === "decimal") {
+          if (currentValue === "Error" || shouldResetDisplay) {
+            currentValue = "0.";
+            shouldResetDisplay = false;
+          } else if (!currentValue.includes(".")) {
+            currentValue += ".";
+          }
+        } else if (action === "sign" && currentValue !== "0" && currentValue !== "Error") {
+          currentValue = currentValue.startsWith("-") ? currentValue.slice(1) : `-${currentValue}`;
+        } else if (action === "percent" && currentValue !== "Error") {
+          currentValue = String(Number(currentValue) / 100);
+        } else if (action === "equals") {
+          calculate();
+          return;
+        }
+        updateCalculator();
+      }
+
+      document.querySelector(".keypad").addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        if (button.dataset.digit !== undefined) enterDigit(button.dataset.digit);
+        else if (button.dataset.operator) chooseOperator(button.dataset.operator);
+        else calculatorAction(button.dataset.action);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (/^[0-9]$/.test(event.key)) enterDigit(event.key);
+        else if (["+", "-", "*", "/"].includes(event.key)) chooseOperator(event.key);
+        else if (event.key === "." || event.key === ",") calculatorAction("decimal");
+        else if (event.key === "Enter" || event.key === "=") {
+          event.preventDefault();
+          calculatorAction("equals");
+        } else if (event.key === "Escape") calculatorAction("clear");
+        else return;
+        event.preventDefault();
+      });
+
+      const cells = Array.from(document.querySelectorAll(".square"));
+      const winningLines = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+      ];
+      let board = Array(9).fill("");
+      let activePlayer = "X";
+      let roundOver = false;
+      const scores = { X: 0, O: 0 };
+      const status = document.getElementById("game-status");
+
+      function updateTurn() {
+        document.getElementById("score-x").classList.toggle("active", !roundOver && activePlayer === "X");
+        document.getElementById("score-o").classList.toggle("active", !roundOver && activePlayer === "O");
+      }
+
+      function resetRound() {
+        board = Array(9).fill("");
+        activePlayer = "X";
+        roundOver = false;
+        cells.forEach((cell) => {
+          cell.textContent = "";
+          cell.disabled = false;
+          cell.className = "square";
+          cell.removeAttribute("aria-label");
+          const index = Number(cell.dataset.cell);
+          cell.setAttribute("aria-label", `Row ${Math.floor(index / 3) + 1}, column ${(index % 3) + 1}`);
+        });
+        status.innerHTML = "<strong>Player X</strong>'s turn";
+        updateTurn();
+      }
+
+      function playCell(index) {
+        if (roundOver || board[index]) return;
+        board[index] = activePlayer;
+        const cell = cells[index];
+        cell.textContent = activePlayer;
+        cell.classList.add(activePlayer.toLowerCase());
+        cell.disabled = true;
+        cell.setAttribute("aria-label", `Row ${Math.floor(index / 3) + 1}, column ${(index % 3) + 1}, ${activePlayer}`);
+
+        const winningLine = winningLines.find((line) => line.every((position) => board[position] === activePlayer));
+        if (winningLine) {
+          roundOver = true;
+          scores[activePlayer] += 1;
+          document.getElementById(`wins-${activePlayer.toLowerCase()}`).textContent = scores[activePlayer];
+          winningLine.forEach((position) => cells[position].classList.add("winner"));
+          status.innerHTML = `<strong>Player ${activePlayer} wins!</strong>`;
+          cells.forEach((square) => { square.disabled = true; });
+        } else if (board.every(Boolean)) {
+          roundOver = true;
+          status.textContent = "It's a draw!";
+          cells.forEach((square) => { square.disabled = true; });
+        } else {
+          activePlayer = activePlayer === "X" ? "O" : "X";
+          status.innerHTML = `<strong>Player ${activePlayer}</strong>'s turn`;
+        }
+        updateTurn();
+      }
+
+      cells.forEach((cell) => cell.addEventListener("click", () => playCell(Number(cell.dataset.cell))));
+      document.getElementById("new-game").addEventListener("click", resetRound);
+      document.getElementById("reset-score").addEventListener("click", () => {
+        scores.X = 0;
+        scores.O = 0;
+        document.getElementById("wins-x").textContent = "0";
+        document.getElementById("wins-o").textContent = "0";
+        resetRound();
+      });
+    })();
+  </script>
 </body>
 </html>
